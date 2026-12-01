@@ -2,7 +2,8 @@
 //Date: 11/17/2026
 //Purpose: Testbench-only SPI slave (mode 0, MSB first). Records every
 //         transfer seen while ce is low and checks the bus timing
-//         the STM32 slave depends on. Shared by all SPI testbenches.
+//         spiMaster promises (STM32 and SH1107 links). Shared by all
+//         SPI testbenches.
 
 `timescale 1ns/1ps
 

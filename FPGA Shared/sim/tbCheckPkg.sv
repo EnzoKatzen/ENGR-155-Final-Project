@@ -1,6 +1,6 @@
 //Author: Enzo Katzen - ekatzen@hmc.edu
 //Date: 11/17/2026
-//Purpose: Pass/fail bookkeeping shared by the Input FPGA testbenches.
+//Purpose: Pass/fail bookkeeping shared by the Input and Output FPGA testbenches.
 
 package tbCheckPkg;
     int failures = 0;
