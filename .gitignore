@@ -11,4 +11,5 @@
 # Built Visual Studio Code Extensions
 *.vsix
 
-.docs/*
+# Planning docs stay local only
+docs/
