@@ -11,6 +11,7 @@
 #include "periph/spi.h"
 
 #include "components/accel.h"
+#include "components/HD44780.h"
 #include "modules/tilt.h"
 
 void game_start(void);
