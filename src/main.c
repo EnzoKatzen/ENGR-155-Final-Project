@@ -21,6 +21,7 @@ int main(void) {
   if (I2C1_init() != HAL_OK) _error_handler();
   if (SPI1_init() != HAL_OK) _error_handler();
   if (UART2_init() != HAL_OK) _error_handler();
+  if (ADC1_init() != HAL_OK) _error_handler();
 
   // start the game
   game_start();

@@ -10,6 +10,7 @@
 #include "periph/i2c.h"
 #include "periph/spi.h"
 #include "periph/uart.h"
+#include "periph/adc.h"
 
 #include "game.h"
 

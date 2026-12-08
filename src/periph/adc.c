@@ -74,6 +74,7 @@ HAL_StatusTypeDef ADC1_teardown(void) {
     return HAL_ERROR;
   }
 
+  HAL_GPIO_DeInit(GPIOA, GPIO_PIN_1);
   return HAL_OK;
 }
 
