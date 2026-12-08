@@ -4,14 +4,14 @@ I2C_HandleTypeDef __I2C1_HANDLE = {};
 
 HAL_StatusTypeDef I2C1_init(void) {  
   GPIO_InitTypeDef gpio_config = {
-    // PB6 as I2C1_SCL
-    // PB7 as I2C1_SDA
-    .Pin = GPIO_PIN_6 | GPIO_PIN_7,
+    // PA9 as I2C1_SCL
+    // PA10 as I2C1_SDA
+    .Pin = GPIO_PIN_9 | GPIO_PIN_10,
     .Mode = GPIO_MODE_AF_OD,
     .Pull = GPIO_NOPULL,
     .Alternate = GPIO_AF4_I2C1
   };
-  HAL_GPIO_Init(GPIOB, &gpio_config);
+  HAL_GPIO_Init(GPIOA, &gpio_config);
 
   RCC_PeriphCLKInitTypeDef clk_config = {
     .PeriphClockSelection = RCC_PERIPHCLK_I2C1,
@@ -51,6 +51,6 @@ HAL_StatusTypeDef I2C1_teardown(void) {
     return HAL_ERROR;
   }
 
-  HAL_GPIO_DeInit(GPIOB, GPIO_PIN_6 | GPIO_PIN_7);
+  HAL_GPIO_DeInit(GPIOA, GPIO_PIN_9 | GPIO_PIN_10);
   return HAL_OK;
 }

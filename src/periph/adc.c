@@ -4,8 +4,8 @@ ADC_HandleTypeDef __ADC1_HANDLE = {};
 
 HAL_StatusTypeDef ADC1_init(void) {
   GPIO_InitTypeDef gpio_config = {
-    // PA0 as ADC1 channel 5
-    .Pin = GPIO_PIN_0,
+    // PA1 as ADC1 channel 6
+    .Pin = GPIO_PIN_1,
     .Mode = GPIO_MODE_ANALOG_ADC_CONTROL,
     .Pull = GPIO_NOPULL 
   };
@@ -37,7 +37,7 @@ HAL_StatusTypeDef ADC1_init(void) {
   }
 
   ADC_ChannelConfTypeDef channel_config = {
-    .Channel = ADC_CHANNEL_5,
+    .Channel = ADC_CHANNEL_6,
     .Rank = ADC_REGULAR_RANK_1,
     .SamplingTime = ADC_SAMPLETIME_47CYCLES_5,
     .SingleDiff = ADC_SINGLE_ENDED,
@@ -51,7 +51,7 @@ HAL_StatusTypeDef ADC1_init(void) {
   ADC_AnalogWDGConfTypeDef watchdog_config = {
     .WatchdogNumber = ADC_ANALOGWATCHDOG_1,
     .WatchdogMode = ADC_ANALOGWATCHDOG_SINGLE_REG,
-    .Channel = ADC_CHANNEL_5,
+    .Channel = ADC_CHANNEL_6,
     .ITMode = DISABLE,
     .LowThreshold = 1241, // (1V / 3.3V) * 4095 = 1241
     .HighThreshold = 2482 // (2V / 3.3V) * 4095 = 2482
