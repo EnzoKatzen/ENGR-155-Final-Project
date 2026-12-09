@@ -13,8 +13,13 @@ package tbCheckPkg;
         end
     endfunction
 
-    function automatic void reportResults(input string testbenchName, input int timingErrors);
-        check(timingErrors == 0, $sformatf("no SPI timing errors (%0d seen)", timingErrors));
+    // Testbenches without an SPI bus leave timingErrors at NO_SPI_BUS to skip that check.
+    localparam int NO_SPI_BUS = -1;
+
+    function automatic void reportResults(input string testbenchName,
+                                          input int timingErrors = NO_SPI_BUS);
+        if (timingErrors != NO_SPI_BUS)
+            check(timingErrors == 0, $sformatf("no SPI timing errors (%0d seen)", timingErrors));
         if (failures == 0) $display("==== %s: ALL TESTS PASSED ====", testbenchName);
         else               $display("==== %s: %0d FAILURE(S) ====", testbenchName, failures);
     endfunction
