@@ -1,15 +1,16 @@
 //Author: Enzo Katzen - ekatzen@hmc.edu
-//Date: 11/17/2026
+//Date: 12/19/2026
 //Purpose: Top level module for input
 //         debouncing and pin expansion
 //         FPGA.
 module inputFPGA_top(
     input  logic reset,
-    input  logic [2:0] dial1,
-    input  logic [2:0] dial2,
-    input  logic [3:0] switches,
-    input  logic [3:0] buttons,
     input  logic [3:0] wires,
+    input  logic [4:0] switches,
+    input  logic [5:0] buttons,
+    input  logic dialH,
+    input  logic dialM,
+    input  logic cardReader,
     output logic ce,
     output logic sclk,
     output logic mosi
@@ -36,7 +37,7 @@ module inputFPGA_top(
 	    );
 
     logic [17:0] inputs, syncedInputs, debouncedInputs, lastInput;
-    assign inputs = {wires, switches, buttons, dial2, dial1}; //bit 17[wires[3:0], switches[4:0], buttons[5:0], dialH, dialM, cardReader]bit1
+    assign inputs = {wires, switches, buttons, dialH, dialM, cardReader}; //bit 17[wires[3:0], switches[4:0], buttons[5:0], dialH, dialM, cardReader]bit 0
 
     twoFlopSynchronizer inputSynchronizer(
 		.clk(clk),
