@@ -34,7 +34,7 @@ module spiFlagger #(
             end
             if(counter == COUNTERMAX) begin
                 //send if sin is different than sold (it has changed), or if nothing was sent for RESENDCHECKS checks
-                if(sin != sold || quietChecks == RESENDCHECKS) begin
+                if(sin != sold || quietChecks == RESENDCHECKS-1) begin
                     spiFlag <= 1'b1; //so raise the flag
                     sold <= sin;     //and set sold to the current sin.
                     quietChecks <= '0;

@@ -28,7 +28,8 @@ extern volatile int curInputs[NUM_INPUTS];
 extern const int startingInputs[NUM_INPUTS];
 
 // Outputs updated by checkInput()
-extern volatile int defusedModules;
+extern volatile int numDefused;
+extern volatile int[NUM_MODULES] defusedModules;
 extern volatile int numMistakes;
 // Adds one mistake. Safe from the main loop as well as interrupts: checkInput() runs in the SPI
 // and ADC interrupts, so a plain ++numMistakes in the main loop could lose a count.

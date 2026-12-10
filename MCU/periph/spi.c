@@ -113,8 +113,6 @@ static void SPI1rearm(void) {
     }
 }
 
-
-
 void HAL_SPI_RxCpltCallback(SPI_HandleTypeDef* handle) {
     // invoked by the HAL whenever SPI receives something
     // all SPI buses share the same callback, so we need to check which SPI handle fired
@@ -130,10 +128,92 @@ void HAL_SPI_RxCpltCallback(SPI_HandleTypeDef* handle) {
     }
 }
 
+
+
 void HAL_SPI_ErrorCallback(SPI_HandleTypeDef* handle) {
     // invoked by the HAL when a transfer fails (overrun, mode fault, frame error); the HAL has
     // already stopped the receive, so SPI1 stays deaf unless it is re-armed here
     if (handle->Instance == SPI1) {
         SPI1rearm();
     }
+}
+
+
+SPI_HandleTypeDef __SPI3_HANDLE = {};
+
+#define SPI3_SCK_PIN GPIO_PIN_3
+#define SPI3_MOSI_PIN GPIO_PIN_5
+#define SPI3_CS_GPIO GPIOB
+#define SPI3_CS_PIN GPIO_PIN_4
+// The Output FPGA samples SPI with its 24 MHz clock and needs SCK <= 3 MHz:
+// 80 MHz / 32 = 2.5 MHz (the next step, / 16 = 5 MHz, is too fast)
+#define SPI3_BAUD_PRESCALER SPI_BAUDRATEPRESCALER_32
+// Longest write is one image (2048 bytes, ~6.6 ms at 2.5 MHz); this only catches a stuck peripheral
+#define SPI3_WRITE_TIMEOUT_MS 50
+
+HAL_StatusTypeDef SPI3_init(void) {
+    // chip select idles high (no message); set the level before the pin becomes an output
+    HAL_GPIO_WritePin(SPI3_CS_GPIO, SPI3_CS_PIN, GPIO_PIN_SET);
+    GPIO_InitTypeDef csConfig = {
+        .Pin = SPI3_CS_PIN,
+        .Mode = GPIO_MODE_OUTPUT_PP,
+        .Pull = GPIO_NOPULL,
+        .Speed = GPIO_SPEED_FREQ_HIGH
+    };
+    HAL_GPIO_Init(SPI3_CS_GPIO, &csConfig);
+
+    GPIO_InitTypeDef busConfig = {
+        // PB3 as SPI3_SCK, PB5 as SPI3_MOSI; no MISO, the Output FPGA never answers
+        .Pin = SPI3_SCK_PIN | SPI3_MOSI_PIN,
+        .Mode = GPIO_MODE_AF_PP,
+        .Pull = GPIO_NOPULL,
+        .Speed = GPIO_SPEED_FREQ_HIGH,
+        .Alternate = GPIO_AF6_SPI3
+    };
+    HAL_GPIO_Init(GPIOB, &busConfig);
+
+    SPI_HandleTypeDef handle = {
+        .Instance = SPI3,
+        .Init = {
+            .Mode = SPI_MODE_MASTER,
+            .Direction = SPI_DIRECTION_2LINES,
+            .DataSize = SPI_DATASIZE_8BIT,
+            .CLKPolarity = SPI_POLARITY_LOW,   // mode 0
+            .CLKPhase = SPI_PHASE_1EDGE,
+            .NSS = SPI_NSS_SOFT,               // chip select is driven by hand on PB4
+            .BaudRatePrescaler = SPI3_BAUD_PRESCALER,
+            .FirstBit = SPI_FIRSTBIT_MSB,
+            .TIMode = SPI_TIMODE_DISABLE,
+            .CRCCalculation = SPI_CRCCALCULATION_DISABLE,
+            .NSSPMode = SPI_NSS_PULSE_DISABLE
+        }
+    };
+    if (HAL_SPI_Init(&handle) != HAL_OK) {
+        return HAL_ERROR;
+    }
+
+    __SPI3_HANDLE = handle;
+    return HAL_OK;
+}
+
+HAL_StatusTypeDef SPI3_teardown(void) {
+    if (HAL_SPI_DeInit(&__SPI3_HANDLE) != HAL_OK) {
+        return HAL_ERROR;
+    }
+
+    HAL_GPIO_DeInit(GPIOB, SPI3_SCK_PIN | SPI3_MOSI_PIN | SPI3_CS_PIN);
+    return HAL_OK;
+}
+
+void SPI3_beginMessage(void) {
+    HAL_GPIO_WritePin(SPI3_CS_GPIO, SPI3_CS_PIN, GPIO_PIN_RESET);
+}
+
+HAL_StatusTypeDef SPI3_write(const uint8_t *data, uint16_t length) {
+    // the HAL only reads the buffer, so passing flash (const) data is safe despite the cast
+    return HAL_SPI_Transmit(&__SPI3_HANDLE, (uint8_t *) data, length, SPI3_WRITE_TIMEOUT_MS);
+}
+
+void SPI3_endMessage(void) {
+    HAL_GPIO_WritePin(SPI3_CS_GPIO, SPI3_CS_PIN, GPIO_PIN_SET);
 }

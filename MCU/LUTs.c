@@ -79,7 +79,8 @@ const int numStatesPerModule[NUM_MODULES] = {NUM_STATES_MODULE_0, NUM_STATES_MOD
 
 struct intArr_dict *volatile modules[NUM_MODULES]; //current state of each module (the pointers change, the tables don't)
 
-volatile int defusedModules = 0; //number of defused modules, starts at 0
+volatile int numDefused = 0; //number of defused modules, starts at 0
+volatile int defusedModules[NUM_MODULES] = {0}; //which modules are defused
 volatile int curInputs[NUM_INPUTS]; //keeps track of the states of inputs, all start at 0
 //int startingInputs[NUM_INPUTS] = {}; //TO DO
 
@@ -144,7 +145,10 @@ void checkInput(int inputNum) {
 
         modules[curModule] = moduleStates[curModule][results[OUT_NEXT_STATE]];
         if (results[OUT_MISTAKE]) addMistake();
-        if (results[OUT_DEFUSED]) ++defusedModules;
+        if (results[OUT_DEFUSED] && !defusedModules[curModule]) {
+            defusedModules[curModule] = 1;
+            ++numDefused;
+        }
         if (results[OUT_TIMER] == 1) cardTimer = ((int) gameClockRemainingMs()) - CARD_HOLD_TIMER;
         if (results[OUT_TIMER] == -1) cardTimer = -1;
     }

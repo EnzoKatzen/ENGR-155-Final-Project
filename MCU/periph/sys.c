@@ -10,6 +10,7 @@ HAL_StatusTypeDef sysclk_config(void) {
   __HAL_RCC_TIM1_CLK_ENABLE();
   __HAL_RCC_I2C1_CLK_ENABLE();
   __HAL_RCC_SPI1_CLK_ENABLE();
+  __HAL_RCC_SPI3_CLK_ENABLE();
   __HAL_RCC_ADC_CLK_ENABLE();
 
   // run HSI at 80 MHz through the PLL

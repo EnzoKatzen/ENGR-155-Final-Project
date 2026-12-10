@@ -1,4 +1,6 @@
 #include "modules/tilt.h"
+#include "periph/i2c.h" // __I2C1_HANDLE
+#include "main.h"       // addMistake, startGame
 
 const float TILT_DANGER_MAX = 100.0f;
 const float TILT_DANGER_THRESHOLD_DEGREES = 50.0f;
@@ -44,4 +46,51 @@ void tilt_module_update(TiltModule_HandleTypeDef* module, Accelerometer_HandleTy
 
   // update time
   module->last_tick = now_tick;
+}
+
+// Tilt: holding the box tilted too far for too long counts as a mistake (tilt_module_update()
+// decides when; TILT_STRIKE_COOLDOWN spaces the strikes out)
+#define ACCEL_I2C_ADDRESS 0x4C        // MMA7660 7-bit address (fixed on the chip)
+#define ACCEL_SAMPLE_RATE_120HZ 0b000 // AMSR: 120 samples/s, faster than TILT_POLL_INTERVAL_MS
+#define ACCEL_TILT_DEBOUNCE_OFF 0     // FILT: the tilt module does its own smoothing
+
+static Accelerometer_HandleTypeDef accel = {
+    .bus = &__I2C1_HANDLE,
+    .address = ACCEL_I2C_ADDRESS,
+    .config = {
+        .active_mode = false,
+        .sample_rate = ACCEL_SAMPLE_RATE_120HZ,
+        .tilt_debounce = ACCEL_TILT_DEBOUNCE_OFF
+    }
+};
+static TiltModule_HandleTypeDef tilt = {0};
+static bool tiltEnabled = false; // false if the accelerometer didn't answer at startup
+
+// The MMA7660 only takes configuration in standby, so: standby, configure, then go active.
+HAL_StatusTypeDef initializeTilt(void) {
+    tiltEnabled = false;
+    accel.config.active_mode = false;
+    if (accel_write_mode(&accel) != HAL_OK || accel_write_config(&accel) != HAL_OK) {
+        return HAL_ERROR;
+    }
+    accel.config.active_mode = true;
+    if (accel_write_mode(&accel) != HAL_OK) {
+        return HAL_ERROR;
+    }
+    tilt.last_tick = timer_read(); // so the first update doesn't count the time since power-on
+    tiltEnabled = true;
+    return HAL_OK;
+}
+
+// A failed read, or one caught mid-update by the sensor (HAL_BUSY), is skipped and the next
+// poll tries again.
+void updateTilt(void) {
+    if (!tiltEnabled || accel_read_data(&accel) != HAL_OK) {
+        return;
+    }
+    tilt_module_update(&tilt, &accel);
+    if (tilt.strike.pending) {
+        tilt.strike.pending = false;
+        //addMistake();
+    }
 }
