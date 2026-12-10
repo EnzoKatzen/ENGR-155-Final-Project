@@ -1,5 +1,5 @@
 //Author: Enzo Katzen - ekatzen@hmc.edu
-//Date: 12/19/2026
+//Date: 12/10/2026
 //Purpose: Top level module for input
 //         debouncing and pin expansion
 //         FPGA.
@@ -56,7 +56,9 @@ module inputFPGA_top(
     );
     
     logic spiFlag, spiLoad;
-    spiFlagger #(.COUNTERMAX(16'd47999)) inputFlagger( //check inputs at 1ms, 2ms, so does not overlap with debouncing.
+    spiFlagger #(.COUNTERMAX(16'd47999), 
+        .RESENDCHECKS(100),
+        .RESENDCHECKSWIDTH(7)) inputFlagger( //check inputs at 1ms, 2ms, so does not overlap with debouncing. Resend unchanged inputs every 100ms.
         .clk(clk),
         .reset(reset),
         .counter(msCount),

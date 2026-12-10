@@ -1,8 +1,9 @@
 //Author: Enzo Katzen - ekatzen@hmc.edu
 //Date: 11/17/2026
 //Purpose: Tests spiFlagger + spiMaster together, wired as in inputFPGA_top:
-//         one transfer per change, none without a change, and the newest
-//         value still gets sent when an input changes mid-transfer.
+//         one transfer per change, none without a change, the newest
+//         value still gets sent when an input changes mid-transfer, and
+//         unchanged values are resent after RESEND_CHECKS quiet checks.
 
 `timescale 1ns/1ps
 
@@ -18,6 +19,9 @@ module tb_spiLink;
     // so at least one check lands inside each ~20 us SPI transfer.
     localparam int      TICK_MAX         = 479;
     localparam int      QUIET_TICKS      = 5;
+    // Resend after 20 quiet checks instead of 100: longer than every QUIET_TICKS
+    // window above, so the no-extra-transfer checks still hold
+    localparam int      RESEND_CHECKS    = 20;
     localparam int      RESET_HOLD_CYCLES = 10;
     localparam int      CHANGE_SPACING_CYCLES = 10;
     localparam realtime CLK_PERIOD_NS    = 1000.0 / 48.0; // HSOSC at 48 MHz
@@ -47,7 +51,8 @@ module tb_spiLink;
         .blink()
     );
 
-    spiFlagger #(.WIDTH(DATAWIDTH), .COUNTERWIDTH(COUNTERWIDTH), .COUNTERMAX(TICK_MAX)) flagger(
+    spiFlagger #(.WIDTH(DATAWIDTH), .COUNTERWIDTH(COUNTERWIDTH), .COUNTERMAX(TICK_MAX),
+                 .RESENDCHECKS(RESEND_CHECKS)) flagger(
         .clk(clk),
         .reset(reset),
         .counter(msCount),
@@ -133,6 +138,13 @@ module tb_spiLink;
         waitTicks(QUIET_TICKS);
         check(slave.wordCount == wordsBefore + 1 && slave.words[wordsBefore] === VALUE_E,
               $sformatf("two changes between checks: one transfer of %b (got %b)",
+                        VALUE_E, slave.words[wordsBefore]));
+
+        // No change for RESEND_CHECKS checks: the unchanged value is sent again
+        wordsBefore = slave.wordCount;
+        wait (slave.wordCount == wordsBefore + 1);
+        check(slave.words[wordsBefore] === VALUE_E && slave.bitCounts[wordsBefore] == DATAWIDTH,
+              $sformatf("no change: unchanged value %b resent (got %b)",
                         VALUE_E, slave.words[wordsBefore]));
 
         reportResults("tb_spiLink", slave.timingErrors);
