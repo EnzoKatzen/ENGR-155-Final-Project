@@ -4,6 +4,8 @@
 #include "stdbool.h"
 #include "stdio.h"
 #include "math.h"
+#include "LUTs.h"
+
 
 #include "stm32l4xx_hal.h"
 #include "periph/tim.h"

@@ -91,6 +91,8 @@ void updateTilt(void) {
     tilt_module_update(&tilt, &accel);
     if (tilt.strike.pending) {
         tilt.strike.pending = false;
+        changeInput(19,1); //REMOVE AS SOON AS YOU ARE DONE TESTING
+        inputTestFunction(19);
         //addMistake();
     }
 }

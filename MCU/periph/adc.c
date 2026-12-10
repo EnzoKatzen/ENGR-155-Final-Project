@@ -142,7 +142,7 @@ void HAL_ADC_LevelOutOfWindowCallback(ADC_HandleTypeDef* handle) {
 		if(newState != oldState){
 		    curInputs[LOAD_CELL_INPUT_NUM] = newState;
 			setLoadCellWindow(newState);	
-			inputTestFunction(LOAD_CELL_INPUT_NUM);
+			inputTestFunction(LOAD_CELL_INPUT_NUM); //remove when done testing
 			//checkInput(LOAD_CELL_INPUT_NUM); TODO WHEN IMPLEMENTED
 		}
     	ADC1_arm();
