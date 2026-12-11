@@ -11,6 +11,36 @@ description: "Enzo, Lily, and Connor"
 
 ## MCU
 
+### SPI for communication with FPGAs
+
+The MCU operates as an SPI master for the display FPGA and an SPI slave for the input FPGA. Therefore, the MCU registers an interrupt on the SPI1 interface to listen for incoming messages from the input FPGA. The game has a total of 18 inputs, so the input FPGA sends these inputs as three 6-bit frames. In the ISR on the MCU, a global flag is set to true, indicating that data has arrived on the SPI bus. The main loop then checks if this flag has been set, and if so, processes the updated inputs.
+
+### ADC for load cell detection
+
+A load cell is used to detect if pressure is being applied against the keycard scanner. The load cell output is fed through an in-amp circuit to one of the ADC pins on the MCU. The MCU registers an ISR to detect whenever the voltage on the ADC goes out of a specified range, allowing it to detect when a keycard has been pressed.
+
+### Character display
+
+A 20x2 character LCD display is used to display the remaining time and serial number. The 20x2 character LCD display communicates over a 4-bit parallel interface, with three additional pins: RS, RW, and E. RS selects whether the master is writing text or sending a special instruction (such as clearing the screen or moving the cursor). RW selects whether the master is reading or writing data (the only purpose of reading is to poll the display for a busy state). E is the chip enable pin, which must be pulled low before the display can begin receiving commands. The 4-bit parallel interface is standardized and uses the same instructions as the HD44780, so a [pre-written library](https://murar8.github.io/stm32-HD44780/latest/) was used to interface with the display instead of writing all the instructions from scratch.
+
+### I2C for communication with accelerometer
+
+The accelerometer used in the project is the MMA7660FC, which communicates with the MCU over I2C. The driver was implemented from scratch, using a struct to represent the accelerometer’s data and state (like x, y, z acceleration or sample rate) while providing methods that operate on these structs to interact with the sensor.
+
+The accelerometer contains a handful of 8-bit registers. Some of these registers are read-only and output sensor data, such as accelerometer readings or tilt detection. Other registers can be written to and configure sensor behavior, such as the sampling rate or debounce filters. Not all functionality of the sensor was required for the project, so the driver only implements what was needed.
+
+The game loop polls the sensor's x, y, and z acceleration, and calculated the roll and pitch angle of the device. If the magnitude of these angles lie outside a certain threshold for a sufficient period of time, the game triggers a strike.
+
 ## Description of New Hardware Used
 
 ## Bill of Materials
+
+| Item | Cost |
+| ---- | ---- |
+| MMA7660FC 3-axis accelerometer | (stockroom) |
+| CFAH2002A 20x2 LCD character display | (stockroom) |
+| 8 x AH9246-P-B hall effect sensors | 8 x $0.66 = $5.28 |
+| INA125PA in-amp | $11.49 |
+| Adafruit strain gauge load cell (5kg) | $3.95 |
+| Adafruit monochrome 1.12" 128x128 OLED graphic display | $17.50 |
+| **TOTAL** | **$56.19** |
