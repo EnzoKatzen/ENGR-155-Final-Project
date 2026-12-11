@@ -60,7 +60,7 @@ package outputFPGA_pkg;
 			10: displayInitByte = 8'hDC; // display start line
 			11: displayInitByte = 8'h00;
 			12: displayInitByte = 8'hD3; // display offset
-			13: displayInitByte = 8'h60;
+			13: displayInitByte = 8'h00; // 0: the Adafruit 128x128 board needs no offset (60 shifted the image 32 columns)
 			14: displayInitByte = 8'hD9; // pre-charge period
 			15: displayInitByte = 8'h22;
 			16: displayInitByte = 8'hDB; // VCOMH deselect level

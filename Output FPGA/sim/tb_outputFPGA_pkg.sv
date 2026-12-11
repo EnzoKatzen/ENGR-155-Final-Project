@@ -19,7 +19,7 @@ module tb_outputFPGA_pkg;
     // SH1107 init sequence, ZJY-2828TSWIG01 spec section 4.5 (without clear and AF).
     localparam logic [BYTE_WIDTH-1:0] EXPECTED_INIT [INIT_LENGTH] = '{
         8'hAE, 8'hD5, 8'h50, 8'h20, 8'h81, 8'h4F, 8'hAD, 8'h8A, 8'hA0, 8'hC0, 8'hDC,
-        8'h00, 8'hD3, 8'h60, 8'hD9, 8'h22, 8'hDB, 8'h35, 8'hA8, 8'h7F, 8'hA4, 8'hA6
+        8'h00, 8'hD3, 8'h00, 8'hD9, 8'h22, 8'hDB, 8'h35, 8'hA8, 8'h7F, 8'hA4, 8'hA6
     };
 
     // Word index in arrival order: 8 words per column, columns left to right.
