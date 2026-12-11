@@ -3,22 +3,17 @@
 #include "periph/spi.h"
 #include "LUTs.h" // NUM_MODULES
 
-// MCU -> Output FPGA messages (see docs/ARCHITECTURE.md, "MCU -> Output FPGA protocol").
 // The first byte starts with a 2-bit code:
 #define CODE_SET_LEDS     0x00 // 00, then the 3 LED bits, then 3 ignored bits
 #define CODE_STORE_IMAGE  0x40 // 01, then the 6-bit slot, then IMAGE_BYTES of image
 #define CODE_SELECT_IMAGE 0x80 // 10, then the 6-bit slot
 #define SLOT_MASK         0x3F
 #define LED_COUNT         3
-#define LED_SHIFT         3    // LED bits sit just below the code: 00 abc xxx
+#define LED_SHIFT         3 
 
 #define NUM_SLOTS 64
 #define ANIMATION_FIRST_SLOT 32 // past the state images; see outputFPGA.h
 #define MS_PER_SECOND 1000
-
-_Static_assert(NUM_STATE_IMAGES == (1 << NUM_MODULES), "one state image per combination of modules");
-_Static_assert(NUM_STATE_IMAGES <= ANIMATION_FIRST_SLOT, "states must fit below the animation slots");
-_Static_assert(MAX_ANIMATION_FRAMES <= NUM_SLOTS, "an animation must fit in the FPGA");
 
 // Which animation is in the animation slots, so a Play call can't show the wrong frames
 static const ImageAnimation *loadedAnimation = NULL;

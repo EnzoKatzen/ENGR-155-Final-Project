@@ -4,6 +4,7 @@
 #define HALF_MS_PER_MS 2
 #define HALF_MS_PER_TICK_NORMAL 2 //1 ms of game time per 1 ms tick
 #define HALF_MS_PER_TICK_SLOW 1     //0.5 ms of game time per 1 ms tick
+_Static_assert(HALF_MS_PER_TICK_NORMAL == GAME_CLOCK_SLOW_FACTOR * HALF_MS_PER_TICK_SLOW, "slow speed must match GAME_CLOCK_SLOW_FACTOR");
 
 //Only the SysTick interrupt changes remainingHalfMs after init. Both are single 32-bit
 //values, so reads and writes are atomic on the Cortex-M4 and need no interrupt masking.

@@ -1,5 +1,5 @@
 #include "periph/spi.h"
-#include "main.h" // curInputs, input numbers, inputTestFunction
+#include "main.h" // curInputs, input numbers, checkInput
 
 SPI_HandleTypeDef __SPI1_HANDLE = {};
 static uint8_t _SPI1_rx[3];
@@ -122,8 +122,7 @@ void HAL_SPI_RxCpltCallback(SPI_HandleTypeDef* handle) {
             | ((uint32_t) (_SPI1_rx[1] & 0b111111) << 6)
             | ((uint32_t) (_SPI1_rx[2] & 0b111111));
         SPI1_data_arrived = true;
-        inputTestFunction(SPI1interrupt());
-        //checkInput(SPI1interrupt()); TODO WHEN IMPLEMENTED
+        checkInput(SPI1interrupt());
         SPI1rearm();
     }
 }

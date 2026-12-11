@@ -16,4 +16,4 @@ extern const HD44780 lcd;
 void writeHD(const char *line1, const char *line2);
 
 // Bottom-row text during the game: weight in grams, then the time left (m:ss.f)
-// char *timeAndWeight(void);
+char *timeAndWeight(void);

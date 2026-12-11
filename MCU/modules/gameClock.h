@@ -12,6 +12,9 @@
 // Returns HAL_ERROR if lengthMs is too large to represent (over about 24 days).
 HAL_StatusTypeDef gameClockInit(uint32_t lengthMs);
 
+// Slow speed runs this many times slower than normal
+#define GAME_CLOCK_SLOW_FACTOR 2
+
 // true: count down at half speed | false: normal speed. Safe to call from an interrupt.
 void gameClockSetSlow(bool slow);
 

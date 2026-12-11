@@ -14,7 +14,7 @@
 #include "modules/LCDArray.h"
 #include "modules/gameClock.h"
 #include "modules/tilt.h"
-
+#include "modules/outputFPGA.h"
 #include "LUTs.h"
 
 extern volatile bool startGame;
@@ -24,6 +24,6 @@ extern volatile bool startGame;
 #define SPI_RESET_PIN_GPIO GPIOA
 #define SPI_RESET_PIN GPIO_PIN_6
 
-void inputTestFunction(int inputChanged);
+// void inputTestFunction(int inputChanged); // TEST ONLY
 
 int main(void);

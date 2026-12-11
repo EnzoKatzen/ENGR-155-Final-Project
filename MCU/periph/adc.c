@@ -1,5 +1,5 @@
 #include "periph/adc.h"
-#include "main.h" // curInputs, input numbers, inputTestFunction
+#include "main.h" // curInputs, LOAD_CELL_ states, checkInput
 
 #define LOAD_CELL_INPUT_NUM NUM_SPI_INPUTS // first input after the SPI inputs (18)
 #define UNWEIGHTED_BOTTOM 0 // (0V / 3.3V) * 4095 = 0
@@ -12,7 +12,7 @@
 ADC_HandleTypeDef __ADC1_HANDLE = {};
 
 HAL_StatusTypeDef ADC1_init(void) {
-    curInputs[LOAD_CELL_INPUT_NUM] = 0;
+    curInputs[LOAD_CELL_INPUT_NUM] = LOAD_CELL_EMPTY;
     GPIO_InitTypeDef gpio_config = {
         // PA0 as ADC1 channel 5
         .Pin = GPIO_PIN_0,
@@ -102,7 +102,7 @@ void ADC1_IRQHandler(void) {
 }
 
 
-// Watchdog window for each state: leaving it means the state changed
+// Watchdog window for each state (index = LOAD_CELL_EMPTY / PRESSED / OVERWEIGHT): leaving it means the state changed
 static const uint32_t windowLow[]  = {UNWEIGHTED_BOTTOM, WINDOW_BOTTOM - WINDOW_HYSTERESIS, WINDOW_TOP - WINDOW_HYSTERESIS};
 static const uint32_t windowHigh[] = {WINDOW_BOTTOM,     WINDOW_TOP,                        OVERWEIGHTED_TOP};
 
@@ -132,18 +132,20 @@ void HAL_ADC_LevelOutOfWindowCallback(ADC_HandleTypeDef* handle) {
 		uint32_t curLoad = HAL_ADC_GetValue(&__ADC1_HANDLE);
 
         if(curLoad > WINDOW_TOP){
-            newState = 2;
+            newState = LOAD_CELL_OVERWEIGHT;
+            gameClockSetSlow(false);
 		}else if(curLoad > WINDOW_BOTTOM){
-            newState = 1;
+            newState = LOAD_CELL_PRESSED;
+            gameClockSetSlow(true);
 		}else{
-			newState = 0;
+			newState = LOAD_CELL_EMPTY;
+            gameClockSetSlow(false);
 		}
 
 		if(newState != oldState){
 		    curInputs[LOAD_CELL_INPUT_NUM] = newState;
 			setLoadCellWindow(newState);	
-			inputTestFunction(LOAD_CELL_INPUT_NUM); //remove when done testing
-			//checkInput(LOAD_CELL_INPUT_NUM); TODO WHEN IMPLEMENTED
+			checkInput(LOAD_CELL_INPUT_NUM);
 		}
     	ADC1_arm();
 

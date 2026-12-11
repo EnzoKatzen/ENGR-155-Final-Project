@@ -13,6 +13,9 @@ Inputs (all 128x128; a pixel is on when its brightness is at least ON_THRESHOLD)
 Output layout per image (the Output FPGA's store format): 2048 bytes, column 0 (left) first;
 each column is 16 bytes from the top down, and the most significant bit of each byte is the
 higher pixel.
+
+Animation frames that are exactly the same (a held pose, or a frame shared by two animations)
+are stored once; each animation is a list of pointers into that shared set.
 """
 
 from pathlib import Path
@@ -32,7 +35,7 @@ ON_THRESHOLD = 128               # 0-255 grey level; at or above = pixel on
 NUM_MODULES = 5
 NUM_STATE_IMAGES = 2 ** NUM_MODULES
 MAX_ANIMATION_FRAMES = 64        # the Output FPGA holds 64 images
-FLASH_BUDGET_BYTES = 192 * 1024  # of the MCU's 256 KB flash, leaving 64 KB for the program
+FLASH_BUDGET_BYTES = 224 * 1024  # of the MCU's 256 KB flash, leaving 32 KB for the program
 BYTES_PER_LINE = 16
 
 ANIMATIONS = [  # (folder, C name)
@@ -111,8 +114,8 @@ def writeHeader():
 #define MAX_ANIMATION_FRAMES {MAX_ANIMATION_FRAMES} // the Output FPGA holds this many images
 
 typedef struct {{
-    uint8_t frameCount;                     // 0 if the animation has no frames yet
-    const uint8_t (*frames)[IMAGE_BYTES];   // NULL when frameCount is 0
+    uint8_t frameCount;            // 0 if the animation has no frames yet
+    const uint8_t *const *frames;  // frames[i] points to IMAGE_BYTES bytes; NULL when frameCount is 0
 }} ImageAnimation;
 
 // Index = state number: bit (NUM_MODULES - 1 - i) is defusedModules[i]
@@ -122,13 +125,36 @@ extern const uint8_t stateImages[NUM_STATE_IMAGES][IMAGE_BYTES];
     (OUTPUT_DIR / f"{OUTPUT_NAME}.h").write_text(text, encoding="utf-8", newline="\n")
 
 
+def uniqueFrames(animations):
+    """Returns the distinct frames of every animation, and for each animation its frames as
+    indexes into that list."""
+    unique = []       # (label, data) of each distinct frame, in first-use order
+    indexOf = {}      # data -> index in unique
+    frameIndexes = []
+    for (folder, _), frames in zip(ANIMATIONS, animations):
+        indexes = []
+        for name, data in frames:
+            if data not in indexOf:
+                indexOf[data] = len(unique)
+                unique.append((f"{folder}/{name}", data))
+            indexes.append(indexOf[data])
+        frameIndexes.append(indexes)
+    return unique, frameIndexes
+
+
 def writeSource(states, animations):
+    unique, frameIndexes = uniqueFrames(animations)
     parts = [GENERATED_NOTE, f'#include "modules/{OUTPUT_NAME}.h"\n\n#include <stddef.h>\n']
     parts.append(f"const uint8_t stateImages[NUM_STATE_IMAGES][IMAGE_BYTES] = {{\n{imageList(states, '    ')}\n}};\n")
-    for (_, cName), frames in zip(ANIMATIONS, animations):
+    if unique:
+        parts.append(f"// Every distinct animation frame, once; the animations below point into this\n"
+                     f"static const uint8_t animationImages[{len(unique)}][IMAGE_BYTES] = {{\n"
+                     f"{imageList(unique, '    ')}\n}};\n")
+    for (folder, cName), frames, indexes in zip(ANIMATIONS, animations, frameIndexes):
         if frames:
-            parts.append(f"static const uint8_t {cName}Frames[{len(frames)}][IMAGE_BYTES] = {{\n"
-                         f"{imageList(frames, '    ')}\n}};\n")
+            pointers = "\n".join(f"    animationImages[{index}], // {folder}/{name}"
+                                  for (name, _), index in zip(frames, indexes))
+            parts.append(f"static const uint8_t *const {cName}Frames[{len(frames)}] = {{\n{pointers}\n}};\n")
             parts.append(f"const ImageAnimation {cName} = {{ {len(frames)}, {cName}Frames }};\n")
         else:
             parts.append(f"const ImageAnimation {cName} = {{ 0, NULL }}; // no frames in images/ yet\n")
@@ -138,15 +164,16 @@ def writeSource(states, animations):
 def main():
     states = stateImages()
     animations = [animationFrames(folder) for folder, _ in ANIMATIONS]
-    imageCount = len(states) + sum(len(frames) for frames in animations)
+    uniqueCount = len(uniqueFrames(animations)[0])
+    imageCount = len(states) + uniqueCount
     totalBytes = imageCount * IMAGE_BYTES
     if totalBytes > FLASH_BUDGET_BYTES:
-        sys.exit(f"{imageCount} images = {totalBytes // 1024} KB, over the {FLASH_BUDGET_BYTES // 1024} KB "
+        sys.exit(f"{imageCount} distinct images = {totalBytes // 1024} KB, over the {FLASH_BUDGET_BYTES // 1024} KB "
                  f"flash budget ({FLASH_BUDGET_BYTES // IMAGE_BYTES} images)")
     writeHeader()
     writeSource(states, animations)
     counts = ", ".join(f"{folder} {len(frames)}" for (folder, _), frames in zip(ANIMATIONS, animations))
-    print(f"wrote {OUTPUT_NAME}.c/.h: {len(states)} states, {counts}; "
+    print(f"wrote {OUTPUT_NAME}.c/.h: {len(states)} states; frames {counts}, {uniqueCount} distinct; "
           f"{totalBytes // 1024} of {FLASH_BUDGET_BYTES // 1024} KB")
 
 

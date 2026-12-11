@@ -46,29 +46,33 @@ void writeHD(const char *line1, const char *line2) {
     writeHDLine(1, line2);
 }
 
-// char* timeAndWeight(void){
-//     int msLeft = gameClockRemainingMs();
-//     char fifthSeconds = ((msLeft % 1000) / 200) + '0';
-//     int secondsLeft = msLeft / 1000;
-//     char seconds = (secondsLeft % 10) + '0';
-//     char tenSeconds = (secondsLeft % 60) / 10 + '0';
-//     char minutes = (secondsLeft / 60) + '0';
-    // static char text[15]
-//     int weight = ADC_GetWeight();
-//     for (size_t i = 4; i-- > 0; ) {
-//         text[i] = (char)('0' + weight % 10);
-//         weight /= 10;
-//     }
-//     text[4] = 'g';
-//     text[5] = ' ';
-//     text[6] = '\t';
-//     text[7] = '\t';
-//     text[8] = minutes;
-//     text[9] = ':';
-//     text[10] = tenSeconds;
-//     text[11] = seconds;
-//     text[12] = '.';
-//     text[13] = fifthSeconds;
-//     text[14] = '\0';
-//     return text;
-// }
+#define MAX_SHOWN_WEIGHT 9999 // grams; the text has 4 digits for the weight
+
+char* timeAndWeight(void){
+    int msLeft = gameClockRemainingMs();
+    char fifthSeconds = ((msLeft % 1000) / 200) + '0';
+    int secondsLeft = msLeft / 1000;
+    char seconds = (secondsLeft % 10) + '0';
+    char tenSeconds = (secondsLeft % 60) / 10 + '0';
+    char minutes = (secondsLeft / 60) + '0';
+    static char text[15];
+    int weight = ADC_GetWeight();
+    if (weight < 0) weight = 0;                    // an empty load cell reads below 0 g
+    if (weight > MAX_SHOWN_WEIGHT) weight = MAX_SHOWN_WEIGHT; // only 4 digits fit
+    for (size_t i = 4; i-- > 0; ) {
+        text[i] = (char)('0' + weight % 10);
+        weight /= 10;
+    }
+    text[4] = 'g';
+    text[5] = ' ';
+    text[6] = '\t';
+    text[7] = '\t';
+    text[8] = minutes;
+    text[9] = ':';
+    text[10] = tenSeconds;
+    text[11] = seconds;
+    text[12] = '.';
+    text[13] = fifthSeconds;
+    text[14] = '\0';
+    return text;
+}

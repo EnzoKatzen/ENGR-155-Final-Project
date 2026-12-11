@@ -8,8 +8,8 @@
 #define MAX_ANIMATION_FRAMES 64 // the Output FPGA holds this many images
 
 typedef struct {
-    uint8_t frameCount;                     // 0 if the animation has no frames yet
-    const uint8_t (*frames)[IMAGE_BYTES];   // NULL when frameCount is 0
+    uint8_t frameCount;            // 0 if the animation has no frames yet
+    const uint8_t *const *frames;  // frames[i] points to IMAGE_BYTES bytes; NULL when frameCount is 0
 } ImageAnimation;
 
 // Index = state number: bit (NUM_MODULES - 1 - i) is defusedModules[i]
