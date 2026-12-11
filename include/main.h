@@ -12,6 +12,8 @@
 #include "periph/uart.h"
 #include "periph/adc.h"
 
+#include "components/HD44780.h"
+
 #include "game.h"
 
 int main(void);

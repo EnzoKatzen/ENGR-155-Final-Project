@@ -1,22 +1,11 @@
 #include "game.h"
 
 // game state variables
-typedef struct {
+static struct {
   uint8_t mistakes;
-} Game_StateTypeDef;
-static Game_StateTypeDef _game_state = {};
+} _game_state;
 
 // components
-static HD44780 _game_char_display = {
-  .rs_gpio = GPIOA, .rs_pin = 0,
-  .rw_gpio = GPIOA, .rw_pin = 3,
-  .en_gpio = GPIOA, .en_pin = 7,
-  .d4_gpio = GPIOA, .d4_pin = 8,
-  .d5_gpio = GPIOB, .d5_pin = 0,
-  .d6_gpio = GPIOB, .d6_pin = 1,
-  .d7_gpio = GPIOB, .d7_pin = 6,
-};
-
 static Accelerometer_HandleTypeDef _game_imu = {
   .bus = &__I2C1_HANDLE,
   .address = 0x4C,
@@ -37,9 +26,6 @@ static TiltModule_HandleTypeDef _game_tilt_module = {
 
 // game logic functions
 static void _game_init(void) {
-  // lcd display initialization
-  HD44780_init(&_game_char_display);
-
   // accelerometer initialization
   _game_imu.config.active_mode = false;
   accel_write_mode(&_game_imu);
