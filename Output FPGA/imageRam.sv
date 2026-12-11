@@ -47,6 +47,10 @@ module imageRam
 			.CS((doWrite || doRead) && (blockSelect == block)),
 			.MASKWE(WRITE_ALL_NIBBLES),
 			.CK(clk),
+			//Power pins must be driven: synthesis ties unconnected inputs low, and PWROFF_N = 0 powers the RAM off
+			.STDBY(1'b0),
+			.SLEEP(1'b0),
+			.PWROFF_N(1'b1),
 			.DO(blockData[block])
 		);
 	end
