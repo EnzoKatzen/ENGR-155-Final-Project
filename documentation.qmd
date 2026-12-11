@@ -1,0 +1,12 @@
+---
+title: "E155 Final Project"
+description: "Enzo, Lily, and Connor"
+---
+
+# Documentation
+
+## Schematics
+
+## Debouncing FPGA Block Diagram
+
+## Display FPGA Block Diagram

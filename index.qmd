@@ -1,0 +1,16 @@
+---
+title: "E155 Final Project"
+description: "Enzo, Lily, and Connor"
+---
+
+# Introduction
+
+Our project is based on the party game Keep Talking and Nobody Explodes. Our group members all enjoy this game because of the mental challenge of solving tricky riddle-like instructions to "defuse the bomb." However, one of the major ways this game falls short in comparison to experiences like an escape room is that it is fully digital so players don't get to interact with any tangible objects. Therefore, we want to create a similar game that maintains the theme of "defusing a bomb" through deriving meaning from a complex instruction set while also allowing players to physically interact with "real bomb" hardware. 
+
+Keep Talking and Nobody Explodes is a two player game where one player (Player A) has the instructions and another player (Player B) has the "bomb." Neither player is allowed to see the other player's item, so Player B must interact with the bomb following oral instructions provided by Player A. The goal is for the players to complete the instruction set, and thus defuse the bomb, within a given time span while making less than 3 mistakes. A mistake can be doing an incorrect instruction, doing an instruction in the wrong order, or violating any of the game rules. 
+
+Our game includes five modules and one game rule. The first module requires the players to set the correct time on an analog clock. The second module requires players to cut a specific wire. The third module requires players to put switches in a particular position. The fourth module requires players to play Simon says with buttons. The fifth module requires players to insert the correct key card with the correct amount of force. The game rule prevents the bomb from being tipped to one side for too long.
+
+# Team Bios
+
+...

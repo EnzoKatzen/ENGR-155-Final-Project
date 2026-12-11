@@ -1,0 +1,16 @@
+---
+title: "E155 Final Project"
+description: "Enzo, Lily, and Connor"
+---
+
+# Project Design
+
+## Debouncing FPGA
+
+## Display FPGA
+
+## MCU
+
+## Description of New Hardware Used
+
+## Bill of Materials
