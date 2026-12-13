@@ -14,3 +14,5 @@
 docs/
 
 work/
+# Radiant projects and build outputs (rebuild from the .sv sources and pins.pdc)
+radiant/

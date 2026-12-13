@@ -125,8 +125,8 @@ static void systemInit(void) {
     if (TIM2_init() != HAL_OK
     || TIM1_init() != HAL_OK
     || timer_start() != HAL_OK) _error_handler();
-    initializeResetPin();
     HAL_Delay(FPGA_CONFIGURE_WAIT_MS); // so the pulse comes after the FPGAs have loaded their designs
+    initializeResetPin();
     resetSPIDevices();
 }
 
@@ -160,6 +160,7 @@ static void hardwareInit(void) {
 // Waits for the first Input FPGA message, then until every input is in its starting position
 static void verifySetup(void) {
     bool inputsMatch;
+    resetSPIDevices();
     while(!SPI1_data_arrived); //wait until the first signal
     inputsMatch = true;
     for(int i = 0; i < NUM_INPUTS; ++i){
@@ -184,6 +185,7 @@ static void beginGame(void) {
     while(startState == HAL_GPIO_ReadPin(MODE_PIN_GPIO, MODE_PIN));
     gameClockInit(gameLength);
     startGame = true;
+    numMistakes = 0;
     HAL_Delay(MODE_SWITCH_DEBOUNCE);
     __HAL_GPIO_EXTI_CLEAR_IT(MODE_PIN);
     HAL_NVIC_ClearPendingIRQ(EXTI2_IRQn);
@@ -253,7 +255,7 @@ int main(void) {
     systemInit();
     modeInit();
     hardwareInit();
-    verifySetup();
+   // verifySetup();
     beginGame();
 
     // initializeTestPin(); // TEST ONLY

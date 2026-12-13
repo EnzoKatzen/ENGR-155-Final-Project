@@ -2,14 +2,73 @@
 #include "main.h" // curInputs, LOAD_CELL_ states, checkInput
 
 #define LOAD_CELL_INPUT_NUM NUM_SPI_INPUTS // first input after the SPI inputs (18)
-#define UNWEIGHTED_BOTTOM 0 // (0V / 3.3V) * 4095 = 0
-#define WINDOW_BOTTOM 3115 // (2.51V / 3.3V) * 4095 ~ 3115
-#define WINDOW_TOP 3450 // (2.78V / 3.3V) * 4095 ~ 3450
-#define OVERWEIGHTED_TOP 4095 // (3.3V / 3.3V) * 4095 = 4095
 
-#define WINDOW_HYSTERESIS 40 // ~32 mV: a reading sitting on a threshold can't flicker between states
+#define ADC_MIN_COUNTS 0
+#define ADC_MAX_COUNTS 4095                  // 12-bit
+#define ADC_REFERENCE_MICROVOLTS 3300000     // 3.3 V full scale
+#define LOAD_CELL_MICROVOLTS_PER_GRAM 299    // 2.99e-4 V per gram, measured
+
+// Thresholds are grams above the empty-plate reading taken at startup (the tare), so a
+// drifting zero moves them with it
+#define LOAD_CELL_PRESS_GRAMS 50
+#define LOAD_CELL_OVERWEIGHT_GRAMS 200
+#define LOAD_CELL_HYSTERESIS_GRAMS 25        // a reading sitting on a threshold can't flicker between states
+
+// The plate must be empty when ADC1_init() runs
+#define TARE_SAMPLES 64
+#define TARE_SAMPLE_INTERVAL_MS 1            // spread the tare over ~64 ms to average out noise
+#define TARE_POLL_TIMEOUT_MS 10
 
 ADC_HandleTypeDef __ADC1_HANDLE = {};
+
+static uint32_t tareCounts = 0;
+static uint32_t pressedCounts = ADC_MAX_COUNTS;    // above this = pressed
+static uint32_t overweightCounts = ADC_MAX_COUNTS; // above this = overweight
+
+// Watchdog window for each state (index = LOAD_CELL_EMPTY / PRESSED / OVERWEIGHT): leaving it means the state changed
+static uint32_t windowLow[]  = {ADC_MIN_COUNTS, ADC_MIN_COUNTS, ADC_MIN_COUNTS};
+static uint32_t windowHigh[] = {ADC_MAX_COUNTS, ADC_MAX_COUNTS, ADC_MAX_COUNTS};
+
+static uint32_t gramsToCounts(uint32_t grams) {
+    uint64_t microvolts = (uint64_t) grams * LOAD_CELL_MICROVOLTS_PER_GRAM;
+    return (uint32_t) ((microvolts * ADC_MAX_COUNTS + ADC_REFERENCE_MICROVOLTS / 2) / ADC_REFERENCE_MICROVOLTS);
+}
+
+static uint32_t clampToAdc(uint32_t counts) {
+    return (counts > ADC_MAX_COUNTS) ? ADC_MAX_COUNTS : counts;
+}
+
+// Averages the empty plate, then sets every threshold relative to it
+static HAL_StatusTypeDef tareLoadCell(ADC_HandleTypeDef *handle) {
+    if (HAL_ADC_Start(handle) != HAL_OK) {
+        return HAL_ERROR;
+    }
+    uint32_t sum = 0;
+    for (int sample = 0; sample < TARE_SAMPLES; ++sample) {
+        if (HAL_ADC_PollForConversion(handle, TARE_POLL_TIMEOUT_MS) != HAL_OK) {
+            HAL_ADC_Stop(handle);
+            return HAL_ERROR;
+        }
+        sum += HAL_ADC_GetValue(handle);
+        HAL_Delay(TARE_SAMPLE_INTERVAL_MS);
+    }
+    if (HAL_ADC_Stop(handle) != HAL_OK) {
+        return HAL_ERROR;
+    }
+
+    tareCounts = (sum + TARE_SAMPLES / 2) / TARE_SAMPLES;
+    pressedCounts = clampToAdc(tareCounts + gramsToCounts(LOAD_CELL_PRESS_GRAMS));
+    overweightCounts = clampToAdc(tareCounts + gramsToCounts(LOAD_CELL_OVERWEIGHT_GRAMS));
+    uint32_t hysteresisCounts = gramsToCounts(LOAD_CELL_HYSTERESIS_GRAMS);
+
+    windowLow[LOAD_CELL_EMPTY] = ADC_MIN_COUNTS;
+    windowHigh[LOAD_CELL_EMPTY] = pressedCounts;
+    windowLow[LOAD_CELL_PRESSED] = pressedCounts - hysteresisCounts;
+    windowHigh[LOAD_CELL_PRESSED] = overweightCounts;
+    windowLow[LOAD_CELL_OVERWEIGHT] = overweightCounts - hysteresisCounts;
+    windowHigh[LOAD_CELL_OVERWEIGHT] = ADC_MAX_COUNTS;
+    return HAL_OK;
+}
 
 HAL_StatusTypeDef ADC1_init(void) {
     curInputs[LOAD_CELL_INPUT_NUM] = LOAD_CELL_EMPTY;
@@ -36,7 +95,15 @@ HAL_StatusTypeDef ADC1_init(void) {
             .ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_NONE,
             .DMAContinuousRequests = DISABLE,
             .Overrun = ADC_OVR_DATA_OVERWRITTEN,
-            .OversamplingMode = DISABLE
+            // Each result is the average of 256 conversions (sum >> 8, still 0-4095). Without it the
+            // watchdog checks every single noisy conversion, so one spike counted as a press.
+            .OversamplingMode = ENABLE,
+            .Oversampling = {
+                .Ratio = ADC_OVERSAMPLING_RATIO_256,
+                .RightBitShift = ADC_RIGHTBITSHIFT_8,
+                .TriggeredMode = ADC_TRIGGEREDMODE_SINGLE_TRIGGER,
+                .OversamplingStopReset = ADC_REGOVERSAMPLING_CONTINUED_MODE
+            }
         }
     };
     if (
@@ -54,7 +121,8 @@ HAL_StatusTypeDef ADC1_init(void) {
         .OffsetNumber = ADC_OFFSET_NONE,
         .Offset = 0
     };
-    if (HAL_ADC_ConfigChannel(&handle, &channel_config) != HAL_OK) {
+    if (HAL_ADC_ConfigChannel(&handle, &channel_config) != HAL_OK
+        || tareLoadCell(&handle) != HAL_OK) {
         return HAL_ERROR;
     }
 
@@ -64,8 +132,8 @@ HAL_StatusTypeDef ADC1_init(void) {
         .WatchdogMode = ADC_ANALOGWATCHDOG_SINGLE_REG,
         .Channel = ADC_CHANNEL_5,
         .ITMode = DISABLE,
-        .LowThreshold = UNWEIGHTED_BOTTOM,
-        .HighThreshold = WINDOW_BOTTOM
+        .LowThreshold = windowLow[LOAD_CELL_EMPTY],
+        .HighThreshold = windowHigh[LOAD_CELL_EMPTY]
     };
     if (HAL_ADC_AnalogWDGConfig(&handle, &watchdog_config) != HAL_OK) {
         return HAL_ERROR;
@@ -102,10 +170,6 @@ void ADC1_IRQHandler(void) {
 }
 
 
-// Watchdog window for each state (index = LOAD_CELL_EMPTY / PRESSED / OVERWEIGHT): leaving it means the state changed
-static const uint32_t windowLow[]  = {UNWEIGHTED_BOTTOM, WINDOW_BOTTOM - WINDOW_HYSTERESIS, WINDOW_TOP - WINDOW_HYSTERESIS};
-static const uint32_t windowHigh[] = {WINDOW_BOTTOM,     WINDOW_TOP,                        OVERWEIGHTED_TOP};
-
 // Thresholds can only change while no conversion is running, so stop, apply, restart
 static HAL_StatusTypeDef setLoadCellWindow(int state) {
     ADC_AnalogWDGConfTypeDef watchdogConfig = {
@@ -131,10 +195,10 @@ void HAL_ADC_LevelOutOfWindowCallback(ADC_HandleTypeDef* handle) {
 		
 		uint32_t curLoad = HAL_ADC_GetValue(&__ADC1_HANDLE);
 
-        if(curLoad > WINDOW_TOP){
+        if(curLoad > overweightCounts){
             newState = LOAD_CELL_OVERWEIGHT;
             gameClockSetSlow(false);
-		}else if(curLoad > WINDOW_BOTTOM){
+		}else if(curLoad > pressedCounts){
             newState = LOAD_CELL_PRESSED;
             gameClockSetSlow(true);
 		}else{
@@ -152,6 +216,8 @@ void HAL_ADC_LevelOutOfWindowCallback(ADC_HandleTypeDef* handle) {
     }
 }
 
+// Grams above the tare (negative if the plate reads lighter than at startup)
 int ADC_GetWeight(void) {
-	return (int16_t)((176632L * ((int32_t)HAL_ADC_GetValue(&__ADC1_HANDLE)) - 543543419L) >> 16);
+    int64_t countsAboveTare = (int64_t) HAL_ADC_GetValue(&__ADC1_HANDLE) - (int64_t) tareCounts;
+    return (int) (countsAboveTare * ADC_REFERENCE_MICROVOLTS / ((int64_t) ADC_MAX_COUNTS * LOAD_CELL_MICROVOLTS_PER_GRAM));
 }
