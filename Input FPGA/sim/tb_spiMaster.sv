@@ -126,7 +126,9 @@ module tb_spiMaster;
         data    = streamValues[0];
         spiFlag = 1'b1;
         for (int i = 0; i < BACK_TO_BACK; i++) begin
-            wait (spiLoad === 1'b1);
+            // An edge, not a level: spiLoad is still high at the negedge below,
+            // so a level wait would count the same pulse twice.
+            @(posedge spiLoad);
             @(negedge clk);
             if (i < BACK_TO_BACK - 1) data = streamValues[i + 1];
             else begin
