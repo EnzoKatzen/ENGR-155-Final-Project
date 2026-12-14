@@ -6,10 +6,10 @@ title: "Input FPGA"
 
 The input FPGA is an iCE40UP5K clocked by its internal high-frequency oscillator (HSOSC). It converts 18 asynchronous inputs into clean, stable logic levels and transmits them to the MCU. Each input passes through four stages:
 
-1. **Synchronizer.** A two-flip-flop synchronizer resolves metastability before the signal reaches any other logic.
-2. **Edge debouncer.** Two counters operate in parallel: one confirms a stable high level and the other confirms a stable low level. The output changes only when one of the counters confirms a new level. While the input is still bouncing, neither counter completes, and the output holds its previous value.
-3. **Flagger.** The flagger requests an SPI transaction whenever any debounced input changes, as well as every 100 ms as a periodic heartbeat. This approach keeps latency low without overwhelming the MCU with transactions.
-4. **SPI master.** The SPI master transmits the 18 input bits to the MCU, which acts as the SPI slave. The MCU's SPI peripheral receives the data as three 6-bit frames and immediately combines them into an 18-bit array.
+1. **`Synchronizer.`** A two-flip-flop synchronizer resolves metastability before the signal reaches any other logic.
+2. **`Edge debouncer.`** Two counters operate in parallel: one confirms a stable high level and the other confirms a stable low level. The output changes only when one of the counters confirms a new level. While the input is still bouncing, neither counter completes, and the output holds its previous value.
+3. **`Flagger.`** The flagger requests an SPI transaction whenever any debounced input changes, as well as every 100 ms as a check in. This approach keeps latency low without overwhelming the MCU with transactions.
+4. **`SPI master.`** The SPI master transmits the 18 input bits to the MCU, which acts as the SPI slave. The MCU's SPI peripheral receives the data as three 6-bit frames and immediately combines them into an 18-bit array.
 
 ![Input FPGA block diagram (Radiant RTL view). Each input passes through the synchronizer, edge debouncer, flagger, and SPI master in sequence, and a millisecond counter times both the debounce interval and the heartbeat.](images/input_fpga_block_diagram.png){fig-align="center"}
 
