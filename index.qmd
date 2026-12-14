@@ -14,9 +14,9 @@ The completed prototype is fully functional. One iCE40UP5K field-programmable ga
 
 ## Project Demo Video
 
-<iframe src="https://drive.google.com/file/d/1_iYc1oxkmAEbFrnO_OHZQw0ZAUeax3z_/preview" width="100%" height="480" allow="autoplay"></iframe>
+<iframe src="https://drive.google.com/file/d/1IC2PZqmsHWqDSmbDiamU4qPFnPhAQdY6/preview" width="100%" height="480" allow="autoplay"></iframe>
 
-The video can also be viewed directly in [Google Drive](https://drive.google.com/file/d/1_iYc1oxkmAEbFrnO_OHZQw0ZAUeax3z_/view?usp=drive_link).
+The video can also be viewed directly in [Google Drive](https://drive.google.com/file/d/1IC2PZqmsHWqDSmbDiamU4qPFnPhAQdY6/view?usp=drive_link).
 
 ## Link to GitHub
 

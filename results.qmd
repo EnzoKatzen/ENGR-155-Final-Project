@@ -11,7 +11,7 @@ The final device met all four of the project specifications:
 - The implementation will successfully track and update the user's current game state based on inputs and in-system updates.
 - The implementation will successfully track mistakes and enforce a loss condition if the user makes three mistakes or the game timer expires.
 
-The principal limitation of the device is its reliability. The input FPGA loses its configuration whenever power is removed and must therefore be reprogrammed before each session. The wiring is also a weakness: because the game involves extensive physical handling, wires can become loose and cause faults.
+The principal limitation of the device is its reliability. The input FPGA loses its configuration whenever power is removed and must therefore be reprogrammed before each session. The wiring is also a weakness as the game involves extensive physical handling, so wires can become loose and cause faults.
 
 ## Component Testing
 
