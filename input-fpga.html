@@ -187,10 +187,10 @@ ul.task-list li input[type="checkbox"] {
 <h2 class="anchored" data-anchor-id="design">Design</h2>
 <p>The input FPGA is an iCE40UP5K clocked by its internal high-frequency oscillator (HSOSC). It converts 18 asynchronous inputs into clean, stable logic levels and transmits them to the MCU. Each input passes through four stages:</p>
 <ol type="1">
-<li><strong>Synchronizer.</strong> A two-flip-flop synchronizer resolves metastability before the signal reaches any other logic.</li>
-<li><strong>Edge debouncer.</strong> Two counters operate in parallel: one confirms a stable high level and the other confirms a stable low level. The output changes only when one of the counters confirms a new level. While the input is still bouncing, neither counter completes, and the output holds its previous value.</li>
-<li><strong>Flagger.</strong> The flagger requests an SPI transaction whenever any debounced input changes, as well as every 100 ms as a periodic heartbeat. This approach keeps latency low without overwhelming the MCU with transactions.</li>
-<li><strong>SPI master.</strong> The SPI master transmits the 18 input bits to the MCU, which acts as the SPI slave. The MCU’s SPI peripheral receives the data as three 6-bit frames and immediately combines them into an 18-bit array.</li>
+<li><strong><code>Synchronizer.</code></strong> A two-flip-flop synchronizer resolves metastability before the signal reaches any other logic.</li>
+<li><strong><code>Edge debouncer.</code></strong> Two counters operate in parallel: one confirms a stable high level and the other confirms a stable low level. The output changes only when one of the counters confirms a new level. While the input is still bouncing, neither counter completes, and the output holds its previous value.</li>
+<li><strong><code>Flagger.</code></strong> The flagger requests an SPI transaction whenever any debounced input changes, as well as every 100 ms as a check in. This approach keeps latency low without overwhelming the MCU with transactions.</li>
+<li><strong><code>SPI master.</code></strong> The SPI master transmits the 18 input bits to the MCU, which acts as the SPI slave. The MCU’s SPI peripheral receives the data as three 6-bit frames and immediately combines them into an 18-bit array.</li>
 </ol>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
@@ -315,7 +315,7 @@ ul.task-list li input[type="checkbox"] {
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp('/' + window.location.host + '/');
+        var filterRegex = new RegExp("https:\/\/EnzoKatzen\.github\.io\/ENGR-155-Final-Project\/");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
