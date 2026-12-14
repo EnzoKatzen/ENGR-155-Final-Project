@@ -1,21 +1,44 @@
 project:
   type: website
+  output-dir: docs
 
 website:
-  title: "E155 Final Project"
+  title: "Suspicious Package E155 Project"
   navbar:
     left:
       - href: index.qmd
-        text: Introduction
-      - href: design.qmd
-        text: Project Design
-      - href: documentation.qmd
-        text: Documentation
+        text: Home
+      - href: system-overview.qmd
+        text: Overview
+      - href: hardware.qmd
+        text: Hardware
+      - href: input-fpga.qmd
+        text: Input FPGA
+      - href: display-fpga.qmd
+        text: Display FPGA
+      - href: mcu.qmd
+        text: MCU
+      - href: results.qmd
+        text: Results
+      - href: team.qmd
+        text: Team
+      - href: references.qmd
+        text: References
+      - href: acknowledgements.qmd
+        text: Acknowledgements
+      - href: manual.qmd
+        text: Manual
+  page-navigation: true
+  search: true
+
+shortcodes:
+  - pagenav.lua
 
 format:
   html:
-    theme:
-      - cosmo
-      - brand
+    theme: cosmo
     css: styles.css
     toc: true
+    toc-depth: 3
+    number-sections: false
+    smooth-scroll: true

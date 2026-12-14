@@ -1,0 +1,11 @@
+/* Back / Next buttons from the pagenav shortcode */
+.page-nav {
+  display: flex;
+  gap: 1rem;
+  margin: 2rem 0;
+}
+
+/* Keeps Next on the right even on the first page, where there is no Back button. */
+.page-nav .page-nav-next {
+  margin-left: auto;
+}

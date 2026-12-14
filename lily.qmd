@@ -1,0 +1,3 @@
+<img src="images/headshot_lily.png" width="180" style="border-radius: 50%;">
+
+**Lily Anfang** is a senior engineering major at Harvey Mudd College specializing in biomedical and electrical engineering. They conduct research on glioblastoma exosomes in the Cell Culture Microfluidics and Tissue Engineering (CuTE) Lab and have previously worked in the HMC CACTI Lab and the FAMU-FSU RIDER Lab. They plan to pursue a PhD in electrical design for medical devices. For this project, Lily was responsible for the hardware integration and the electrical engineering.

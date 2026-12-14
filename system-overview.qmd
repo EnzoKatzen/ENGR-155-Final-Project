@@ -1,0 +1,47 @@
+---
+title: "Overview"
+---
+
+## System Overview
+
+The system divides its work among three devices:
+
+- **Input FPGA (iCE40UP5K).** The input FPGA synchronizes and debounces 18 digital inputs from the buttons, switches, cuttable wires, and Hall-effect sensors. It then transmits their states to the MCU over the Serial Peripheral Interface (SPI), with the FPGA acting as master. Performing this work in hardware reduces the number of MCU pins required and removes debouncing from the MCU software.
+- **MCU (STM32L432KC).** The MCU runs all of the game logic, which is written in C. It also reads the accelerometer over I²C, reads the load cell through its analog-to-digital converter (ADC), and drives the character liquid-crystal display (LCD) over a 4-bit parallel bus.
+- **Display FPGA (iCE40UP5K).** The display FPGA receives commands from the MCU over SPI, with the MCU acting as master. It stores animation frames in SPRAM and drives both the OLED display and the three strike LEDs.
+
+This division assigns each task to the device best suited to it. An FPGA can synchronize and debounce all 18 inputs in parallel, whereas performing the same function in software would require 18 MCU pins and continuous processor time. The game logic, which involves many states and lookup tables, is considerably easier to write and modify in C than in SystemVerilog. Finally, the 1 Mb of SPRAM on the display FPGA can hold every full-screen frame, so the MCU needs to send only a short command to change the image on the OLED.
+
+Because each FPGA connects to a separate SPI peripheral on the MCU, input updates and display commands never contend for the same bus. This arrangement also keeps the design modular and allows the inputs and the display to be updated independently.
+
+Relative to the E155 laboratory assignments, the project introduces new hardware (Hall-effect sensors, a load cell with an instrumentation amplifier, an OLED display, a character LCD, and an accelerometer), a new FPGA resource (SPRAM), and new MCU peripherals (I²C and the ADC analog watchdog).
+
+## Block Diagram
+
+![System block diagram.](images/block_diagram.png){width=75% fig-align="center"}
+
+## Puzzle Modules
+
+| Module | Player task | Sensing | Solution |
+|---|---|---|---|
+| Clock dial | Determine a time from a time-zone word problem, set the clock hands to that time, and press Enter | Two Hall-effect sensors and a button | 12:25 |
+| Wire cutting | Use a Venn diagram of wire colors and symbols to determine which wires to cut | Four wire loops | Cut the yellow and black wires |
+| Switches | Derive a number from the serial number, enter it in binary on the switches, and press Enter | Four toggle switches and a button | 14 = 1110 (on, on, on, off) |
+| Simon Says | Press the buttons whose painted color and printed label differ, in the order given by the manual | Four buttons | Red, yellow, green, blue, yellow, yellow (by button color, not label) |
+| Keycard | Select the card whose symbols match one column of the clue and press it into the reader | Hall-effect sensor and load cell | Blue card |
+| Tilt rule | Keep the bomb upright for the entire game | Accelerometer | N/A |
+
+The modules are independent and may be solved in any order. An incorrect answer on any module records a strike; on the Simon Says module, an incorrect press also restarts the sequence from the first button. Because the defuser can see the bomb but not the manual, every solution depends on the two players describing to each other what they observe.
+
+## Game Modes
+
+Flipping the mode switch places the game in a reset state for 5 s, and the position of the switch at the end of that interval selects the mode. The OLED then plays the start animation, and flipping the switch a second time starts the timer.
+
+| Mode | Modules required | Time limit | Purpose |
+|---|---|---|---|
+| Full game | All five | 10 min | Standard gameplay |
+| Fast play | Any one | 2 min | Demonstrations |
+
+During a game, the character LCD displays the serial number, the remaining time, and the weight on the card reader, while the OLED indicates which modules have been solved. Each strike illuminates one of the three red LEDs. The players win by solving the required modules before time expires, and they lose upon a third strike or when the timer reaches zero. The OLED then repeats the win or lose animation until the mode switch is flipped again, which allows the game to be replayed without reprogramming.
+
+{{< pagenav >}}

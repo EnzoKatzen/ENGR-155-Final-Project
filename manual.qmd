@@ -1,0 +1,9 @@
+---
+title: "Appendix: Defuser’s Manual"
+---
+
+The instruction manual used by the player who does not hold the bomb is reproduced below. It can also be opened directly in [Google Drive](https://drive.google.com/file/d/14N-0ZWcUKdDpX-zYQ4j4dvb6FRktzjEI/view?usp=sharing).
+
+<iframe src="https://drive.google.com/file/d/14N-0ZWcUKdDpX-zYQ4j4dvb6FRktzjEI/preview" width="100%" height="800" allow="autoplay"></iframe>
+
+{{< pagenav >}}

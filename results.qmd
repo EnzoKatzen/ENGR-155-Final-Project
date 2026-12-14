@@ -1,0 +1,54 @@
+---
+title: "Results"
+---
+
+## Specifications
+
+The final device met all four of the project specifications:
+
+- The implementation will successfully interpret all user inputs on the external hardware with imperceptible latency.
+- The implementation will communicate the result of user inputs on the external hardware with a smooth, flicker-free refresh rate.
+- The implementation will successfully track and update the user's current game state based on inputs and in-system updates.
+- The implementation will successfully track mistakes and enforce a loss condition if the user makes three mistakes or the game timer expires.
+
+The principal limitation of the device is its reliability. The input FPGA loses its configuration whenever power is removed and must therefore be reprogrammed before each session. The wiring is also a weakness: because the game involves extensive physical handling, wires can become loose and cause faults.
+
+## Component Testing
+
+Each component was tested individually before integration.
+
+| Component | Test procedure | Result |
+|---|---|---|
+| Buttons, switches, and wires | Multimeter continuity test: the output shorts to ground when the button is pressed, the switch is flipped, or the wire is uncut | Pass |
+| Hall-effect sensors | Multimeter measurement: the output is high with no magnet present and low with a magnet present | Pass |
+| Load cell and ADC | Known loads were applied, and the ADC reading increased linearly with load | Pass |
+| Accelerometer | Demonstration: the danger level rose when the bomb was tilted and fell when it was level, and an inversion or a prolonged tilt produced a strike | Pass |
+| Character LCD | The timer was displayed at 5 Hz with correct timing and no flicker | Pass |
+| OLED | The MCU commanded each animation through the display FPGA, and all animations played with no visible lag or flicker | Pass |
+
+## Load Cell Calibration
+
+A gain of 304 provided the best resolution without saturating the amplifier. Because the AD623 output already sits near 2.5 V with no load applied, little headroom remained, and the originally planned gain of 1000 saturated the output even with no load. To characterize the load cell, we clamped one end, suspended known masses from the other, and measured the instrumentation amplifier output on an oscilloscope at two lower gains.
+
+| Gain | Sensitivity | Zero-load output | Saturates below 1.5 kg? |
+|---|---|---|---|
+| 197 | 0.190 mV/g | 2.40 V | No |
+| 304 | 0.299 mV/g | 2.48 V | No |
+
+![Load cell calibration: instrumentation amplifier output voltage versus applied mass.](images/load_cell_calibration.png){width=75% fig-align="center"}
+
+## Full System Test
+
+Following component testing, the complete system was tested in three stages:
+
+1. **SPI links.** With both FPGAs connected to the MCU and a single input connected to the input FPGA, we probed the CS, SCLK, MOSI, and reset lines on each bus to confirm that a transaction occurred whenever the input changed. This stage revealed the configuration-loss problem described below.
+2. **All inputs.** With all components connected, we verified that each button, switch, wire, and Hall-effect sensor, as well as the load cell and the accelerometer, changed the game state. Incorrect inputs recorded strikes, correct inputs solved modules, and the weight reading on the LCD followed the load on the card reader.
+3. **Full playthrough.** The mode switch reset the game into either mode, the start animation and LCD prompt appeared, and the timer started at the correct time for the selected mode and counted down. The module-status screen updated as modules were solved, and both a win and a loss (by timeout and by three strikes) were verified in each mode.
+
+## Challenges and Future Work
+
+- **FPGA configuration loss.** A significant portion of the debugging effort was spent tracing intermittent SPI failures, which were ultimately caused by the input FPGA losing its configuration on every power cycle. Programming the board's flash memory so that the FPGA would configure itself at power-up was unsuccessful, so the FPGA was instead reprogrammed after each power-up.
+- **Part substitution.** The INA125 instrumentation amplifier never arrived, and the AD623 used in its place limited the usable gain.
+- **Wiring.** The internal wiring requires strain relief and neater routing to improve both durability and appearance.
+
+{{< pagenav >}}

@@ -1,0 +1,31 @@
+---
+title: "References"
+---
+
+## Software and Tools
+
+- [Segger Embedded Studio](https://www.segger.com/products/development-tools/embedded-studio/)
+- [Lattice Radiant](https://www.latticesemi.com/latticeradiant)
+- [STM32 HD44780 LCD Driver Library](https://murar8.github.io/stm32-HD44780/latest/)
+
+## Course and Technical References
+
+- [E155 Microprocessor-Based Systems Course Website](https://hmc-e155.github.io/)
+- [STM32L432KC Datasheet](https://hmc-e155.github.io/assets/doc/ds11451-stm32l432kc.pdf)
+- [STM32L4 Reference Manual (RM0394)](https://hmc-e155.github.io/assets/doc/rm0394-stm32l41xxx42xxx43xxx44xxx45xxx46xxx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
+- [STM32 Cortex-M4 Programming Manual (PM0214)](https://hmc-e155.github.io/assets/doc/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf)
+- [iCE40 UltraPlus Family Datasheet](https://hmc-e155.github.io/assets/doc/FPGA-DS-02008-2-0-iCE40-UltraPlus-Family-Data-Sheet.pdf)
+- [iCE40 Oscillator Usage Guide](https://hmc-e155.github.io/assets/doc/FPGA-TN-02008-1-7-iCE40-Oscillator-Usage-Guide.pdf)
+- [iCE40 SPRAM Usage Guide](https://hmc-e155.github.io/assets/doc/FPGA-TN-02022-1-3-iCE40-SPRAM-Usage-Guide.pdf)
+
+## Component Datasheets
+
+- [MMA7660FC Accelerometer Datasheet](http://files.seeedstudio.com/wiki/Grove-3-Axis_Digital_Accelerometer-1.5g/res/MMA7660FC.pdf)
+- [AD623 Instrumentation Amplifier Datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ad623.pdf)
+- [DRV5032 Hall-Effect Sensor Datasheet](https://www.ti.com/lit/ds/symlink/drv5032.pdf)
+- [5 kg Strain-Gauge Load Cell (Adafruit 4541)](https://www.adafruit.com/product/4541)
+- [CFAH2002A-TMI-JT Character LCD Datasheet](https://www.crystalfontz.com/products/document/191/CFAH2002A-TMI-JTDatasheet.pdf)
+- [128×128 OLED Display Datasheet (ZJY-2828TSWIG01)](https://cdn-shop.adafruit.com/product-files/5297/ZJY-2828TSWIG01.pdf)
+- [SH1107 OLED Driver Datasheet](https://cdn-shop.adafruit.com/product-files/5297/SH1107V2.1.pdf)
+
+{{< pagenav >}}

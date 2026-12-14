@@ -1,16 +1,25 @@
 ---
-title: "E155 Final Project"
-description: "Enzo, Lily, and Connor"
+title: "Suspicious Package: A Physical Bomb Defusal Game"
 ---
 
-# Introduction
+## Abstract
 
-Our project is based on the party game Keep Talking and Nobody Explodes. Our group members all enjoy this game because of the mental challenge of solving tricky riddle-like instructions to "defuse the bomb." However, one of the major ways this game falls short in comparison to experiences like an escape room is that it is fully digital so players don't get to interact with any tangible objects. Therefore, we want to create a similar game that maintains the theme of "defusing a bomb" through deriving meaning from a complex instruction set while also allowing players to physically interact with "real bomb" hardware. 
+This project is a two-player bomb-defusal game based on the video game *Keep Talking and Nobody Explodes*, reimplemented with physical hardware. One player holds the instruction manual, while the other player, the defuser, handles the bomb and cannot see the manual. Communicating only verbally, the two players must solve five puzzle modules before the timer expires and before making three mistakes.
 
-Keep Talking and Nobody Explodes is a two player game where one player (Player A) has the instructions and another player (Player B) has the "bomb." Neither player is allowed to see the other player's item, so Player B must interact with the bomb following oral instructions provided by Player A. The goal is for the players to complete the instruction set, and thus defuse the bomb, within a given time span while making less than 3 mistakes. A mistake can be doing an incorrect instruction, doing an instruction in the wrong order, or violating any of the game rules. 
+The five modules require the players to set an analog clock, cut the correct wires, enter a binary code on four switches, press colored buttons in a Simon Says sequence, and insert the correct keycard into a force-sensing reader. An additional rule applies for the duration of the game: tilting the bomb beyond a threshold angle for too long results in a strike.
 
-Our game includes five modules and one game rule. The first module requires the players to set the correct time on an analog clock. The second module requires players to cut a specific wire. The third module requires players to put switches in a particular position. The fourth module requires players to play Simon says with buttons. The fifth module requires players to insert the correct key card with the correct amount of force. The game rule prevents the bomb from being tipped to one side for too long.
+The completed prototype is fully functional. One iCE40UP5K field-programmable gate array (FPGA) debounces the 18 digital inputs. An STM32L432KC microcontroller (MCU) runs the game logic and reads a load cell and an accelerometer. A second iCE40UP5K FPGA drives a 128×128-pixel organic light-emitting diode (OLED) display and three strike LEDs, using animation frames stored in its single-port RAM (SPRAM).
 
-# Team Bios
+![The completed bomb prototype.](images/bomb.png){width=50% fig-align="center"}
 
-...
+## Project Demo Video
+
+<iframe src="https://drive.google.com/file/d/1_iYc1oxkmAEbFrnO_OHZQw0ZAUeax3z_/preview" width="100%" height="480" allow="autoplay"></iframe>
+
+The video can also be viewed directly in [Google Drive](https://drive.google.com/file/d/1_iYc1oxkmAEbFrnO_OHZQw0ZAUeax3z_/view?usp=drive_link).
+
+## Link to GitHub
+
+The source code for this project is available in the [project GitHub repository](https://github.com/EnzoKatzen/ENGR-155-Final-Project).
+
+{{< pagenav >}}

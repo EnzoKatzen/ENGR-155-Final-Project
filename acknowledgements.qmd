@@ -1,0 +1,7 @@
+---
+title: "Acknowledgements"
+---
+
+We would like to thank Prof. Spencer and Prof. Brake for their guidance throughout the project, Jacob for assistance in selecting hardware, and Rai Wandeler, Nat Ko, and Katie Latavakoski for their help with debugging and wiring.
+
+{{< pagenav >}}

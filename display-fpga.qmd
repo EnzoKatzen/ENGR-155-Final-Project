@@ -1,0 +1,70 @@
+---
+title: "Display FPGA"
+---
+
+## Design
+
+The display FPGA, which is also an iCE40UP5K clocked by the HSOSC, receives commands from the MCU and converts them into OLED frames and LED states. It consists of four modules:
+
+1. **`spiSlaveRx`.** This module samples the MCU's SCK, MOSI, and CS lines on the FPGA clock in order to receive each message.
+2. **`cmdDecoder`.** On each falling edge of chip select, this module decodes the incoming message as an LED update, an animation selection, or an image to be stored.
+3. **`imageRam`.** This module stores and retrieves up to 64 animation frames in SPRAM.
+4. **`displayOut`.** This module initializes the OLED and then streams the selected frame to it over SPI, with the FPGA acting as master.
+
+![Display FPGA block diagram (Radiant view). Data flows from `spiSlaveRx` through `cmdDecoder` and `imageRam` to `displayOut`, and `cmdDecoder` also drives the three strike LEDs.](images/display_fpga_block_diagram.png){fig-align="center"}
+
+## Data Storage and Loading Pipeline
+
+This section traces a message from the MCU through each module of the display FPGA to the OLED.
+
+- **`spiSlaveRx`** treats each SPI line as an ordinary binary input. No logic is clocked by SCK, which avoids timing problems between two clock domains. The module first synchronizes the inputs and then samples them once per FPGA clock cycle. Because CS is active low, the module detects the start of a message on the falling edge of CS, and it detects each bit by looking for a rising edge of SCK while CS is low. It passes three signals to `cmdDecoder`:
+  - `messageStart`: a one-cycle flag that is asserted when CS falls.
+  - `bitValue`: the synchronized value of the MOSI input.
+  - `bitValid`: a one-cycle flag that is asserted on each rising edge of SCK while CS is low.
+- **`cmdDecoder`** detects the start of a message through the `messageStart` flag and shifts the message, one bit at a time, into a 16-bit register. The first two bits indicate whether the message sets the mistake LEDs (00), stores an image (01), or selects an image for display (10).
+  - **Set the LEDs.** The module reads the next three bits, which give the state of each LED, and drives the LEDs directly.
+  - **Select an image.** The module reads the next six bits, which give the number of the image to display, and the message ends. It passes two signals to `displayOut`:
+    - `imageSelected`: a flag that is asserted at the end of a select-image message. It remains high until reset, so once the first image has been selected, the display always shows an image.
+    - `selectedImage`: the image number received.
+  - **Store an image.** The module reads the next six bits, which give the number of the image to store, and then begins a loop that executes once for each of the 1024 16-bit words in an image. In each iteration, it counts incoming bits until a complete 16-bit word has been received, passes three signals to `imageRam`, and then increments `wordIndex`:
+    - `writeEnable`: a one-cycle flag that is asserted when the word has been fully received.
+    - `writeAddress`: the concatenation of the image number and `wordIndex`.
+    - `writeData`: the word just received.
+- **`imageRam`** responds to an asserted `writeEnable` by reading `writeAddress`. The first two bits of `writeAddress` select which of the four SPRAM blocks stores the data by enabling only that block's chip select, and the remaining 14 bits form the address within that block. The module then writes `writeData` to that address.
+- **`displayOut`** receives `selectedImage` and `imageSelected` from `cmdDecoder`. The OLED is written one frame at a time, and each frame contains one image. `displayOut` therefore waits for the current frame to finish before switching to the newly selected image, so that no frame ever shows part of one image and part of another. A frame consists of 16 pages, each of which is a horizontal band of the screen 8 pixels tall. Each page comprises 131 bytes: three header bytes, which set the page and then set the column to 0, followed by 128 pixel bytes, one per column. Each pixel byte covers one 8-pixel column of the page. `displayOut` tracks its position within a frame using two counters, `page` (0–15) and `pageByte` (0–130); because of the header bytes, the current column is `pageByte` − 3. For each pixel byte, `displayOut` passes two signals to `imageRam`:
+  - `readRequest`: a flag that is asserted when a byte must be read.
+  - `readAddress`: the address of the word that contains the requested byte. It is formed from three fields:
+    - `displayImage` (bits 15–10): which of the 64 stored images to read.
+    - `column` (bits 9–3): which of the 128 columns to read.
+    - Page pair (bits 2–0): the page number divided by two, rounded down.
+
+  Because the MCU sends each image column by column, from top to bottom, `wordIndex` in `cmdDecoder` equals column × 8 + page pair, which is equivalent to concatenating the column with the page pair. Concatenating the image number with `wordIndex` therefore yields the same address that `displayOut` constructs from the image, column, and page pair.
+
+- **`imageRam`** responds to an asserted `readRequest` by reading `readAddress`. As with `writeAddress`, the first two bits select the SPRAM block, and the remaining 14 bits give the address within that block. `imageRam` then passes two signals to `displayOut`:
+  - `readValid`: a one-cycle flag that is asserted when the word has been read, one cycle after the request.
+  - `readData`: the word that was read.
+- **`displayOut`** retains only one byte of `readData`: the high byte if the current page is even, or the low byte if it is odd. The SPRAM blocks of the UP5K store and return 16-bit words, whereas the OLED accepts 8-bit bytes, each of which represents one page of one column. The other half of the word is used when `displayOut` reaches the next page. `displayOut` then passes two signals to `spiMaster`:
+  - `byteReady`: a flag that is asserted when the byte is ready.
+  - `byteToSend`: the byte to be transmitted over SPI.
+
+  When `spiMaster` captures the byte, it sends `spiLoad`, a one-cycle flag, to `displayOut` before transmitting the byte to the OLED. `displayOut` then deasserts `byteReady`, advances to the next column, and begins the next SPRAM read while the current byte is still being transmitted.
+
+{{< pagenav >}}
+
+## Testbenches
+
+Each display FPGA module has a self-checking testbench in QuestaSim. Each testbench prints a pass message for every check and concludes with "ALL TESTS PASSED." In each figure, the simulation waveform appears above the testbench transcript.
+
+![`spiSlaveRx` testbench. All 100 random messages are received bit for bit, with one `messageStart` per message and one `bitValid` per SCK edge.](images/tb_spi_slave_rx.png){fig-align="center"}
+
+![`cmdDecoder` testbench. LED, select-image, and store-image messages each produce the correct outputs, and a 1024-word image store writes every address exactly once.](images/tb_cmd_decoder.png){fig-align="center"}
+
+![`imageRam` testbench. Reads and writes access the correct SPRAM block, `readValid` is asserted one cycle after each request, and all 1018 random reads return the expected data.](images/tb_image_ram.png){fig-align="center"}
+
+![`displayOut` testbench. The OLED initialization sequence is sent first, followed by complete frames, and a newly selected image appears only after the current frame has finished.](images/tb_display_out.png){fig-align="center"}
+
+![Top-level testbench. Starting from reset, MCU messages sent over SPI set the LEDs and display an uploaded image on the OLED, with no SPI timing errors.](images/tb_output_top.png){fig-align="center"}
+
+![Shared package function testbench. Address construction, byte selection, and the 22-byte OLED initialization sequence are all correct.](images/tb_package.png){width=60% fig-align="center"}
+
+{{< pagenav >}}

@@ -1,0 +1,11 @@
+---
+title: "Meet the Team!"
+---
+
+{{< include lily.qmd >}}
+
+{{< include connor.qmd >}}
+
+{{< include enzo.qmd >}}
+
+{{< pagenav >}}

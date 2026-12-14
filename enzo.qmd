@@ -1,0 +1,3 @@
+<img src="images/headshot_enzo.png" width="180" style="border-radius: 50%;">
+
+**Enzo Katzen** is a Mathematical and Computational Biology joint major at Harvey Mudd College. Before attending Harvey Mudd, he studied at Brooklyn Technical High School in New York City. His interests include stem cell biology and biocomputing, as well as low-level programming and computer engineering. For this project, Enzo programmed the FPGAs and wrote the central game and input logic for the MCU.

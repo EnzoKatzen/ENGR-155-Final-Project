@@ -1,0 +1,30 @@
+---
+title: "Input FPGA"
+---
+
+## Design
+
+The input FPGA is an iCE40UP5K clocked by its internal high-frequency oscillator (HSOSC). It converts 18 asynchronous inputs into clean, stable logic levels and transmits them to the MCU. Each input passes through four stages:
+
+1. **Synchronizer.** A two-flip-flop synchronizer resolves metastability before the signal reaches any other logic.
+2. **Edge debouncer.** Two counters operate in parallel: one confirms a stable high level and the other confirms a stable low level. The output changes only when one of the counters confirms a new level. While the input is still bouncing, neither counter completes, and the output holds its previous value.
+3. **Flagger.** The flagger requests an SPI transaction whenever any debounced input changes, as well as every 100 ms as a periodic heartbeat. This approach keeps latency low without overwhelming the MCU with transactions.
+4. **SPI master.** The SPI master transmits the 18 input bits to the MCU, which acts as the SPI slave. The MCU's SPI peripheral receives the data as three 6-bit frames and immediately combines them into an 18-bit array.
+
+![Input FPGA block diagram (Radiant RTL view). Each input passes through the synchronizer, edge debouncer, flagger, and SPI master in sequence, and a millisecond counter times both the debounce interval and the heartbeat.](images/input_fpga_block_diagram.png){fig-align="center"}
+
+![Edge debouncer. A high-level debouncer and a low-level debouncer operate in parallel, and the output changes only when one of them confirms a stable level.](images/edge_debouncer.png){fig-align="center"}
+
+{{< pagenav >}}
+
+## Testbenches
+
+![Edge debouncer testbench. Inputs that bounce on `sin` produce a single clean transition on `sout`.](images/tb_edge_debouncer.png){fig-align="center"}
+
+![Oscilloscope capture of the input FPGA's SPI bus during a single transaction: active-low chip select (yellow), SCK (green), MOSI (blue), and MISO, which is unused (red).](images/scope_input_spi.png){width=75% fig-align="center"}
+
+![`spiMaster` testbench. Each `spiFlag` pulse transmits the 18-bit input word on MOSI with exactly one `spiLoad` pulse. The all-zeros, all-ones, alternating, single-bit, back-to-back, and mid-transfer reset cases all pass.](images/tb_spi_master.png){fig-align="center"}
+
+![Flagger and SPI link testbench. A changed input triggers exactly one transfer of the newest value, and an unchanged input is retransmitted on the heartbeat.](images/tb_spi_link.png){fig-align="center"}
+
+{{< pagenav >}}

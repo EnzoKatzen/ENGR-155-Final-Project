@@ -1,0 +1,3 @@
+<img src="images/headshot_connor.png" width="180" style="border-radius: 50%;">
+
+**Connor Jones** is an engineering student at Harvey Mudd College specializing in electrical and computer engineering. He participated in the Breker clinic project in fall 2025 and is a member of the Blackrock Neurotech clinic team for the 2026–27 academic year. For this project, Connor developed the load cell, character display, and accelerometer interfaces and assisted Lily with the electrical engineering.

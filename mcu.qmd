@@ -1,0 +1,33 @@
+---
+title: "MCU"
+---
+
+The STM32L432KC runs all of the game logic and communicates with every peripheral other than the simple digital inputs. The program is driven by four interrupts: SPI1 for new inputs, the ADC analog watchdog for the card reader, a 1 ms SysTick timer for the game clock, and EXTI2 for the mode switch.
+
+## SPI
+
+The MCU operates as an SPI slave to the input FPGA and as an SPI master to the display FPGA, using a separate SPI peripheral for each. On SPI1, the input FPGA's 18-bit state arrives as three 6-bit frames, which are immediately combined into a single array. Each incoming update triggers an interrupt in which the new input state is processed immediately. Because the game logic operations execute quickly, this processing does not delay the game loop. On SPI3, each command to the display FPGA begins with two bits that select among setting the LEDs (00), storing an image (01), and selecting an image to display (10). At startup, the MCU also pulses a reset line shared by both FPGAs so that all three devices begin in a known state.
+
+## I²C Accelerometer Driver
+
+We wrote the MMA7660FC driver from scratch. A C structure stores the sensor's configuration and most recent readings. The initialization function accepts a pointer to this structure and writes the configuration to the sensor, and the tilt-check functions accept the same pointer and read the X, Y, and Z registers over I²C. The sensor is controlled through a set of 8-bit registers: read-only registers hold the X, Y, and Z readings and the tilt status, while writable registers set the operating mode, sample rate, interrupts, and tilt debounce. This register-based interface follows the same pattern as the SPI temperature sensor used in Lab 6, so the driver adopts the same structure. Because the game requires only raw acceleration data, the sensor's interrupts and built-in orientation detection are disabled.
+
+## ADC Analog Watchdog
+
+The keycard reader relies on the ADC's analog watchdog, which generates an interrupt when the input voltage leaves a configured window. At startup, the MCU averages 64 load-cell samples to tare the scale and then sets the window around that value. Pressing a card into the reader drives the voltage outside the window, and the interrupt service routine (ISR) passes the reading to a function that classifies it as empty, pressed, or overweight. The classification is then passed to the input-processing function, which re-arms the watchdog window around the new level. The game loop displays the measured weight on the LCD, and while a card is held in the reader, the game clock runs at half speed.
+
+## Character LCD
+
+The LCD is refreshed at 5 Hz over the 4-bit parallel bus using the HD44780 library. This rate is sufficient for a countdown in whole seconds and produces no visible flicker.
+
+## Game Logic
+
+The MCU runs the game in a main loop that executes every 10 ms. At startup, it initializes its peripherals, tares the load cell, reads the mode switch, and plays the start animation. It then waits for the mode switch to be flipped, at which point it loads the 32 module-status images into the display FPGA and starts the game clock.
+
+Each module is implemented as a lookup table of states. When the SPI or ADC interrupt reports a changed input, `checkInput()` identifies the module associated with that input, looks up the module's current state, and records both the next state and whether the input constituted a mistake or defused the module.
+
+On every pass, the loop updates the strike LEDs and checks for a win, which occurs when enough modules have been defused, or a loss, which occurs when time expires or three mistakes have been made. Every four passes, it updates the module-status image on the OLED and performs the tilt check. Every 20 passes (approximately 200 ms), it refreshes the LCD. When the game ends, the MCU stops reading inputs and repeats the win or lose animation until the mode switch resets the board.
+
+![MCU program flow, showing the global state, interrupts, initialization sequence, main loop, and end-of-game loop.](images/mcu_flowchart.png){fig-align="center"}
+
+{{< pagenav >}}

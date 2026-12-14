@@ -1,0 +1,61 @@
+---
+title: "Hardware"
+---
+
+## New Hardware
+
+In addition to the new components described below, the bomb uses six mechanical keyboard switches with 3D-printed keycaps as buttons, five toggle switches, four cuttable wires, and three red strike LEDs. Each digital input is wired between an input FPGA pin and ground. An input reads low when its button is pressed, its switch is closed, or its wire is intact; otherwise, the FPGA's internal pull-up resistor holds it high.
+
+### Hall-Effect Sensors (DRV5032FALPG)
+
+![DRV5032FALPG Hall-effect sensor](images/hall_sensor.png){width=30%}
+
+The output of the DRV5032FALPG is high in the absence of a magnetic field and low when a magnet is nearby. Small magnets are embedded in the clock hands and in the correct keycard, so the sensors trigger only when the hands indicate the correct time or when the correct card is inserted. Three sensors are used: one for each clock hand and one in the card reader. Because the sensor is omnipolar, either pole of a magnet triggers it, and its output connects directly to an input FPGA pin.
+
+### Load Cell (5 kg) and AD623 Instrumentation Amplifier
+
+![5 kg strain-gauge load cell](images/load_cell.png){width=40%}
+
+When a keycard is pressed into the reader, it deflects a 5 kg strain-gauge load cell, which changes the load cell's output by only microvolts. An AD623 instrumentation amplifier with a gain of 304 scales this signal into the input range of the MCU's ADC. The gain is set by a single 330 Ω resistor across the AD623's R~G~ pins (G = 1 + 100 kΩ / R~G~ ≈ 304), and the amplifier output connects directly to ADC pin PA0. The selection of this gain is discussed on the Results page.
+
+### 128×128 OLED Display (SH1107)
+
+![128×128 OLED display (SH1107)](images/oled.png){width=40%}
+
+The monochrome OLED displays the start, win, and lose animations, as well as the status of each module. Its SH1107 driver receives data over SPI from the display FPGA, and an on-board boost converter allows the display to operate from a 3.3 V supply. The 1.12-inch panel is organized into 16 horizontal pages, each 8 pixels tall, so each byte written to the display sets one 8-pixel column within one page. This memory layout determines how the MCU and the display FPGA store and transmit images.
+
+### 20×2 Character LCD (CFAH2002A)
+
+![20×2 character LCD (CFAH2002A)](images/lcd.png){width=60%}
+
+The LCD displays the bomb's serial number, the countdown timer, and the current weight on the load cell. Its ST7066U controller is compatible with the HD44780, so it uses the standard 4-bit parallel interface, which consists of four data lines and the RS, RW, and E control lines. RS selects whether a byte is interpreted as text or as an instruction (such as clearing the screen or moving the cursor), RW selects between reading and writing (reads are used only to poll the busy flag), and E latches each transfer. Rather than implement the command set from scratch, we used an existing [STM32 HD44780 library](https://murar8.github.io/stm32-HD44780/latest/). The display operates from 5 V, with a 150 Ω resistor for the backlight and a 1.3 kΩ / 380 Ω voltage divider that sets the contrast voltage.
+
+### Accelerometer (Grove 3-Axis, MMA7660FC)
+
+![Grove 3-axis accelerometer (MMA7660FC)](images/accelerometer.png){width=40%}
+
+The Grove 3-Axis Digital Accelerometer is based on the MMA7660FC, a 6-bit accelerometer with a ±1.5 g range that communicates over I²C. The MCU converts its readings into pitch and roll angles and records a strike if the bomb remains tilted beyond a threshold for too long. The module operates from 3.3 V, with 4.7 kΩ pull-up resistors on the I²C clock and data lines. Its driver is described on the MCU page.
+
+## Schematic
+
+![Full system schematic.](images/schematic.png){fig-align="center"}
+
+## Bill of Materials
+
+| Item | Part number | Quantity | Supplier | Cost |
+|---|---|---|---|---|
+| MCU | STM32L432KC | 1 | E155 lab kit | N/A |
+| FPGA | iCE40UP5K-SG48I | 2 | E155 lab kit | N/A |
+| Accelerometer | MMA7660FC | 1 | Stockroom | N/A |
+| Instrumentation amplifier | AD623 | 1 | Stockroom | N/A |
+| Character LCD | CFAH2002A-TMI-JT | 1 | Stockroom | N/A |
+| Toggle switch | N/A | 5 | Stockroom | N/A |
+| Red LED | N/A | 3 | Stockroom | N/A |
+| Keyboard switch with 3D-printed keycap | N/A | 6 | Makerspace | N/A |
+| Hall-effect sensor | DRV5032FALPG-ND | 8 | DigiKey | $5.28 |
+| Strain-gauge load cell, 5 kg | Adafruit 4541 | 1 | Adafruit | $3.95 |
+| 1.12-inch 128×128 OLED display | Adafruit 5297 | 1 | Adafruit | $17.50 |
+
+**Total cost: $36.57** (DigiKey: $5.28; Adafruit: $31.29, including tax and shipping)
+
+{{< pagenav >}}
